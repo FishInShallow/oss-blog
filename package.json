@@ -7,7 +7,7 @@
     "clean": "hexo clean",
     "deploy": "hexo deploy",
     "server": "hexo server",
-    "oss": "node --env-file=.env.local ./tools/deploy-oss.js"
+    "oss": "bun ./tools/deploy-oss.js"
   },
   "hexo": {
     "version": "8.1.1"
