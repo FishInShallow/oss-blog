@@ -21,6 +21,9 @@ jobs:
       - name: Install dependencies
         run: bun install
 
+      - name: Install anotolo theme dependencies
+        run: cd themes/anotolo && bun install
+
       - name: Generate static files
         run: bun run build
 
