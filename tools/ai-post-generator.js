@@ -13,9 +13,6 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const CONFIG = {
   geminiModel: 'gemini-3-flash-preview',
   postsDir: path.join(__dirname, '../source/_posts'),
-  aiKeywords: ['AI', 'artificial intelligence', 'machine learning', 'LLM', 'GPT', 
-               'Claude', 'Gemini', 'OpenAI', 'deep learning', 'neural network',
-               'AI agent', 'RAG', 'prompt engineering', 'AI tools', '生成式AI'],
 };
 
 function log(message, isError = false) {
@@ -31,97 +28,55 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// ============== Google Trends 相关 ==============
+// ============== GitHub Trending 相关 ==============
 
-/**
- * 从 Google Trends 获取热门关键字
- * 使用免费的 autocomplete API 来模拟获取趋势
- */
-async function getAITrendingKeywords() {
-  log('正在获取 AI 相关热门关键字...');
+async function getGitHubTrending() {
+  log('正在获取 GitHub 热点...');
   
-  // AI 相关的搜索词列表，用于获取建议
-  const searchTerms = [
-    'AI', 'artificial intelligence', 'machine learning', 'LLM',
-    'GPT', 'Claude', 'Gemini', 'OpenAI', 'AI tools', 'ChatGPT'
-  ];
+  const url = 'https://api.github.com/search/repositories';
+  const params = new URLSearchParams({
+    q: 'created:>2024-01-01',
+    sort: 'stars',
+    order: 'desc',
+    per_page: '20'
+  });
   
-  const keywords = new Set();
-  
-  // 使用 Google Trends autocomplete API
-  for (const term of searchTerms) {
-    try {
-      const suggestions = await getGoogleAutocomplete(term);
-      suggestions.forEach(s => {
-        const lower = s.toLowerCase();
-        const isAIRelated = CONFIG.aiKeywords.some(aiKw => 
-          lower.includes(aiKw.toLowerCase())
-        );
-        const termMatch = CONFIG.aiKeywords.some(aiKw =>
-          term.toLowerCase().includes(aiKw.toLowerCase())
-        );
-        if (isAIRelated || termMatch) {
-          keywords.add(s);
-        }
-      });
-    } catch (error) {
-      log(`获取 ${term} 建议失败: ${error.message}`, true);
-    }
-    await delay(200); // 避免请求过快
-  }
-  
-  // 如果获取不到足够的关键字，使用默认列表
-  if (keywords.size < 3) {
-    log('使用默认 AI 关键字列表');
-    return [
-      'GPT-5',
-      'Claude 4',
-      'Gemini 2.0',
-      'AI Agent',
-      'OpenAI o3',
-      'Sora',
-      'World Model',
-      'Multi-modal AI',
-      'RAG',
-      'Prompt Engineering'
-    ];
-  }
-  
-  return Array.from(keywords).slice(0, 10);
-}
-
-/**
- * 获取 Google 搜索建议
- */
-function getGoogleAutocomplete(keyword) {
   return new Promise((resolve, reject) => {
-    const url = `https://www.google.com/complete/search?client=chrome&q=${encodeURIComponent(keyword)}&hl=zh-CN`;
-    
-    const req = https.get(url, (res) => {
+    const req = https.get(`${url}?${params}`, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0',
+        'Accept': 'application/vnd.github.v3+json'
+      }
+    }, (res) => {
       let data = '';
       res.on('data', chunk => data += chunk);
       res.on('end', () => {
         try {
-          // Google autocomplete 返回 JSONP 格式
-          const jsonStr = data.match(/\[[\s\S]*\]/)?.[0];
-          if (!jsonStr) {
-            resolve([]);
+          const json = JSON.parse(data);
+          if (!json.items || json.items.length === 0) {
+            resolve(null);
             return;
           }
-          const json = JSON.parse(jsonStr);
-          // 解析建议词
-          const suggestions = json[1] || [];
-          resolve(suggestions);
+          
+          const projects = json.items.slice(0, 10).map(item => item.full_name);
+          log(`获取到 ${projects.length} 个热点项目`);
+          resolve(projects);
         } catch (e) {
-          resolve([]);
+          log(`解析 GitHub API 失败: ${e.message}`, true);
+          resolve(null);
         }
       });
     });
     
-    req.on('error', reject);
-    req.setTimeout(5000, () => {
+    req.on('error', (e) => {
+      log(`请求 GitHub API 失败: ${e.message}`, true);
+      resolve(null);
+    });
+    
+    req.setTimeout(10000, () => {
       req.destroy();
-      resolve([]);
+      log('请求 GitHub API 超时', true);
+      resolve(null);
     });
   });
 }
@@ -131,19 +86,19 @@ function getGoogleAutocomplete(keyword) {
 /**
  * 使用 Gemini API 生成文章内容
  */
-async function generateArticleWithGemini(keyword) {
-  log(`正在使用 Gemini 生成关于 "${keyword}" 的文章...`);
+async function generateArticleWithGemini(topic) {
+  log(`正在使用 Gemini 生成关于 "${topic}" 的文章...`);
   
-  const prompt = `你是一个技术博客作者。请根据以下关键字生成一篇高质量的 Hexo 博客文章。
+  const prompt = `你是一个技术博客作者。请根据以下主题生成一篇高质量的 Hexo 博客文章。
 
-关键字: ${keyword}
+ 主题: ${topic}
 
 要求:
-1. 文章标题要吸引人，包含关键字
+1. 文章标题要吸引人，包含主题
 2. 内容要有深度，500-1000字
 3. 使用 Markdown 格式
 4. 包含以下部分:
-   - 简短的引言（介绍这个技术的背景）
+   - 简短的引言（介绍这个技术/项目的背景）
    - 主要功能或特点
    - 应用场景
    - 未来展望
@@ -177,26 +132,82 @@ title: ${title}
 date: ${dateStr} ${timeStr}
 tags: ${tags.map(t => `\n  - ${t}`).join('')}
 categories:
-  - AI 资讯
+  - 技术热点
 ---
 `;
+}
+
+/**
+ * 替换 front-matter 中的时间
+ */
+function replaceFrontMatterDate(content) {
+  const frontMatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
+  
+  if (!frontMatterMatch) {
+    return null;
+  }
+  
+  const date = new Date();
+  const dateStr = date.toISOString().split('T')[0];
+  const timeStr = date.toTimeString().split(' ')[0];
+  
+  let frontMatter = frontMatterMatch[1];
+  const updatedFrontMatter = frontMatter.replace(
+    /^date:\s*.+$/m,
+    `date: ${dateStr} ${timeStr}`
+  );
+  
+  return content.replace(frontMatterMatch[0], `---\n${updatedFrontMatter}---`);
+}
+
+/**
+ * 获取已有的文章文件名列表
+ */
+function getExistingFilenames() {
+  const files = fs.readdirSync(CONFIG.postsDir);
+  return new Set(files.filter(f => f.endsWith('.md')));
+}
+
+/**
+ * 生成唯一的文件名
+ */
+function generateUniqueFilename(title, existingFiles) {
+  const baseFilename = title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') + '.md';
+  
+  if (!existingFiles.has(baseFilename)) {
+    return baseFilename;
+  }
+  
+  // 如果文件名已存在，添加随机后缀
+  let counter = 1;
+  let newFilename;
+  do {
+    const nameWithoutExt = baseFilename.replace('.md', '');
+    newFilename = `${nameWithoutExt}-${counter}.md`;
+    counter++;
+  } while (existingFiles.has(newFilename) && counter < 100);
+  
+  return newFilename;
 }
 
 /**
  * 保存文章到文件
  */
 function savePost(title, content, tags) {
-  // 生成文件名（使用标题拼音或英文）
-  const filename = title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '') + '.md';
+  const existingFiles = getExistingFilenames();
+  const filename = generateUniqueFilename(title, existingFiles);
   
   const filepath = path.join(CONFIG.postsDir, filename);
   
-  // 生成 front-matter
-  const frontMatter = generateFrontMatter(title, tags);
-  const fullContent = frontMatter + '\n' + content;
+  // 检查内容是否已有 front-matter，有则替换时间，否则生成新的
+  let fullContent = replaceFrontMatterDate(content);
+  if (!fullContent) {
+    const frontMatter = generateFrontMatter(title, tags);
+    fullContent = frontMatter + '\n' + content;
+  }
   
   fs.writeFileSync(filepath, fullContent, 'utf8');
   log(`文章已保存: ${filepath}`);
@@ -207,7 +218,7 @@ function savePost(title, content, tags) {
 // ============== 主函数 ==============
 
 async function main() {
-  log('🚀 AI 文章生成器启动');
+  log('🚀 GitHub 热点文章生成器启动');
   
   if (!process.env.GEMINI_API_KEY) {
     log('请在 .env.local 中设置 GEMINI_API_KEY', true);
@@ -221,20 +232,27 @@ async function main() {
   }
   
   try {
-    // 1. 获取热门关键字
-    const keywords = await getAITrendingKeywords();
-    log(`获取到 ${keywords.length} 个相关关键字: ${keywords.join(', ')}`);
+    // 1. 获取 GitHub Trending 热点
+    const topics = await getGitHubTrending();
     
-    // 2. 随机选择一个关键字
-    const selectedKeyword = keywords[Math.floor(Math.random() * keywords.length)];
-    log(`选中关键字: ${selectedKeyword}`);
+    // 如果获取热点失败，则退出
+    if (!topics || topics.length === 0) {
+      log('无法获取 GitHub Trending 热点，程序退出', true);
+      process.exit(1);
+    }
+    
+    log(`获取到 ${topics.length} 个热点主题: ${topics.join(', ')}`);
+    
+    // 2. 随机选择一个主题
+    const selectedTopic = topics[Math.floor(Math.random() * topics.length)];
+    log(`选中主题: ${selectedTopic}`);
     
     // 3. 使用 Gemini 生成文章
-    const articleContent = await generateArticleWithGemini(selectedKeyword);
+    const articleContent = await generateArticleWithGemini(selectedTopic);
     
     // 4. 解析文章（提取标题）
     const lines = articleContent.split('\n');
-    let title = selectedKeyword;
+    let title = selectedTopic;
     
     // 尝试从内容中提取标题
     for (const line of lines) {
@@ -246,7 +264,7 @@ async function main() {
     }
     
     // 5. 保存文章
-    const tags = [selectedKeyword, 'AI', '技术'];
+    const tags = [selectedTopic, 'GitHub', '开源'];
     savePost(title, articleContent, tags);
     
     log('✨ 文章生成完成！');
