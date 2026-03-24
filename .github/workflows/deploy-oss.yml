@@ -14,21 +14,21 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Node.js
-        uses: oven-sh/setup-bun@v2
+        uses: actions/setup-node@v4
         with:
-          bun-version: latest
+          node-version: '20'
 
       - name: Install dependencies
-        run: bun install
+        run: npm install
 
       - name: Install Anatolo theme dependencies
-        run: cd themes/Anatolo && bun install
+        run: cd themes/Anatolo && npm install
 
       - name: Generate static files
-        run: bun run build
+        run: npm run build
 
       - name: Deploy to OSS
-        run: bun run oss
+        run: node ./tools/deploy-oss.js
         env:
           OSS_ACCESS_KEY_ID: ${{ secrets.OSS_ACCESS_KEY_ID }}
           OSS_ACCESS_KEY_SECRET: ${{ secrets.OSS_ACCESS_KEY_SECRET }}
