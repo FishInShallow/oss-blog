@@ -29,10 +29,15 @@ jobs:
       - name: Check for new posts
         id: check
         run: |
-          if git diff --quiet HEAD -- source/_posts/; then
-            echo "has_changes=false" >> $GITHUB_OUTPUT
-          else
+          git fetch origin main
+          git diff origin/main -- source/_posts/ > /tmp/changes.diff
+          if [ -s /tmp/changes.diff ]; then
             echo "has_changes=true" >> $GITHUB_OUTPUT
+            echo "Changes detected:"
+            cat /tmp/changes.diff | head -20
+          else
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+            echo "No new posts detected"
           fi
 
       - name: Commit and Push
