@@ -7,10 +7,10 @@ module.exports = function (hexo) {
   }
   if (hexo.env?.cmd === 's' || hexo.env?.cmd === 'server') {
     hexo.log.info('Starting js watch changer...');
-    cp.exec('bun run watch', { cwd: './themes/Anatolo', stdio: 'inherit' });
+    cp.exec('npm run watch', { cwd: './themes/Anatolo', stdio: 'inherit' });
   } else {
     hexo.log.info('Building js...');
-    cp.execSync('bun run build', { cwd: './themes/Anatolo', stdio: 'inherit' });
+    cp.execSync('npm run build', { cwd: './themes/Anatolo', stdio: 'inherit' });
     hexo.log.info('Build successful!');
   }
 };
