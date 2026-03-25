@@ -25,7 +25,7 @@ jobs:
         run: cd themes/Anatolo && npm install
 
       - name: Generate static files
-        run: cd / && npm run build
+        run: npm run build
 
       - name: Deploy to OSS
         run: node ./tools/deploy-oss.js
