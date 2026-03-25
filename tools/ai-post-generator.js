@@ -172,20 +172,26 @@ function getExistingFilenames() {
  * 生成唯一的文件名
  */
 function generateUniqueFilename(title, existingFiles) {
-  const baseFilename = title
+  // 确保 title 有效，否则使用默认名称
+  const safeTitle = title && title.trim() ? title.trim() : 'untitled';
+  
+  const baseFilename = safeTitle
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '') + '.md';
   
-  if (!existingFiles.has(baseFilename)) {
-    return baseFilename;
+  // 确保文件名不为空
+  const finalFilename = baseFilename === '.md' ? 'untitled.md' : baseFilename;
+  
+  if (!existingFiles.has(finalFilename)) {
+    return finalFilename;
   }
   
   // 如果文件名已存在，添加随机后缀
   let counter = 1;
   let newFilename;
   do {
-    const nameWithoutExt = baseFilename.replace('.md', '');
+    const nameWithoutExt = finalFilename.replace('.md', '');
     newFilename = `${nameWithoutExt}-${counter}.md`;
     counter++;
   } while (existingFiles.has(newFilename) && counter < 100);

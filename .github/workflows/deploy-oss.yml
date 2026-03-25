@@ -11,10 +11,10 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
 
@@ -25,7 +25,7 @@ jobs:
         run: cd themes/Anatolo && npm install
 
       - name: Generate static files
-        run: npm run build
+        run: cd / && npm run build
 
       - name: Deploy to OSS
         run: node ./tools/deploy-oss.js
