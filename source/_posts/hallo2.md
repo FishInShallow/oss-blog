@@ -2,7 +2,8 @@
 title: 从静态到永恒：Hallo2 如何重新定义 4K 长时数字人生成技术
 date: 2026-03-25 05:10:22
 tags: [AI, 数字人, 计算机视觉, Hallo2, 深度学习]
-categories: [技术前沿]---
+categories: [技术前沿]
+---
 
 在生成式 AI 的浪潮中，音频驱动的人像动画（Audio-driven Talking Head Generation）一直是皇冠上的明珠。从早期的 SadTalker 到后来的 Wav2Lip，我们见证了数字人从“能动”到“动得自然”的跨越。然而，行业内始终面临着两个巨大的瓶颈：**分辨率的限制**与**长视频生成的连贯性**。
 

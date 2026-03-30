@@ -2,7 +2,8 @@
 title: 从大模型到大推理：深度解析 GAIR-NLP/O1-Journey 的演进之路
 date: 2026-03-29 05:22:40
 tags: [LLM, AI, NLP, O1-Journey, 推理能力]
-categories: 技术深度---
+categories: 技术深度
+---
 
 在 OpenAI 发布 o1 模型之后，大模型领域的研究重心正在经历一场深刻的范式转移：从单纯追求参数量和预训练语料的“训练侧 Scaling”，转向追求推理链深度和计算量的“推理侧 Scaling”。
 

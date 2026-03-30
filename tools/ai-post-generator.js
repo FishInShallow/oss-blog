@@ -157,7 +157,7 @@ function replaceFrontMatterDate(content) {
     `date: ${dateStr} ${timeStr}`
   );
   
-  return content.replace(frontMatterMatch[0], `---\n${updatedFrontMatter}---`);
+  return content.replace(frontMatterMatch[0], `---\n${updatedFrontMatter}\n---`);
 }
 
 /**
