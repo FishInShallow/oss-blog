@@ -7,7 +7,6 @@
     "clean": "hexo clean",
     "deploy": "hexo deploy",
     "server": "hexo server",
-    "oss": "bun ./tools/deploy-oss.js",
     "ai-post": "bun tools/ai-post-generator.js"
   },
   "hexo": {
@@ -15,8 +14,8 @@
   },
   "dependencies": {
     "@google/genai": "^1.46.0",
-    "ali-oss": "^6.23.0",
     "hexo": "^8.0.0",
+    "hexo-deployer-git": "^4.0.0",
     "hexo-generator-archive": "^2.0.0",
     "hexo-generator-category": "^2.0.0",
     "hexo-generator-index": "^4.0.0",
